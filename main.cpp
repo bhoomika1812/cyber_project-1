@@ -154,31 +154,71 @@ void viewDetails() {
 }
 
 // Analyze risks
-void analyzePorts() {
+
+void analyzePorts()
+{
     if (total == 0)
     {
         cout << "\nPlease scan ports first.\n";
         return;
     }
 
-    int low = 0, review = 0;
+    cout << "\n========== INTELLIGENT RISK ANALYSIS ==========\n";
 
-    cout << "\nPORT RISK ANALYSIS\n";
-    cout << "----------------------------------------\n";
+    for (int i = 0; i < total; i++)
+    {
+        cout << "\nPort: " << ports[i].port;
+        cout << "\nProcess: " << ports[i].process;
+        cout << "\nAddress: " << ports[i].address;
+        cout << "\nRisk: " << ports[i].risk;
 
-    for (int i = 0; i < total; i++) {
-        cout << "Port " << ports[i].port
-             << " (" << ports[i].process << ") : "
-             << ports[i].risk << endl;
+        cout << "\nReason: "
+             << getRiskReason(ports[i].port, ports[i].address);
 
-        if (ports[i].risk == "LOW")
-            low++;
-        else
-            review++;
+        cout << "\nRecommendation: "
+             << getRecommendation(ports[i].port, ports[i].address);
+
+        cout << "\n----------------------------------------------\n";
     }
+}
 
-    cout << "\nLOW entries: " << low;
-    cout << "\nREVIEW entries: " << review << endl;
+
+//risk reason
+string getRiskReason(int port, string address)
+{
+    if (isLocalhost(address))
+        return "Service is bound to localhost only";
+
+    if (port == 135)
+        return "Windows RPC service requires exposure review";
+
+    if (port == 139)
+        return "NetBIOS service may be accessible on the network";
+
+    if (port == 445)
+        return "SMB service may allow network file sharing";
+
+    if (port == 3389)
+        return "Remote Desktop may allow remote connections";
+
+    if (address == "0.0.0.0" || address == "[::]")
+        return "Service is listening on all network interfaces";
+
+    return "Network-facing service requires manual review";
+}
+
+string getRecommendation(int port, string address)
+{
+    if (isLocalhost(address))
+        return "No network action needed; verify if the service is required";
+
+    if (port == 135 || port == 139 || port == 445)
+        return "Check Windows Firewall and restrict access to trusted networks";
+
+    if (port == 3389)
+        return "Disable Remote Desktop if unused and restrict authorized access";
+
+    return "Verify the application and review its firewall permissions";
 }
 
 // Generate CSV report
