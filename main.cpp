@@ -191,6 +191,28 @@ void viewDetails() {
     }
 }
 
+string getServiceName(int port)
+{
+    switch (port)
+    {
+        case 21: return "FTP";
+        case 22: return "SSH";
+        case 23: return "Telnet";
+        case 25: return "SMTP";
+        case 53: return "DNS";
+        case 80: return "HTTP";
+        case 110: return "POP3";
+        case 143: return "IMAP";
+        case 443: return "HTTPS";
+        case 445: return "SMB";
+        case 3306: return "MySQL";
+        case 3389: return "Remote Desktop";
+        case 5432: return "PostgreSQL";
+        case 8080: return "HTTP Alternate";
+        default: return "Unknown / Other";
+    }
+}
+
 // Analyze risks
 
 void analyzePorts()
@@ -206,6 +228,7 @@ void analyzePorts()
     for (int i = 0; i < total; i++)
     {
         cout << "\nPort: " << ports[i].port;
+        cout << "\nService: " << getServiceName(ports[i].port);
         cout << "\nProcess: " << ports[i].process;
         cout << "\nAddress: " << ports[i].address;
         cout << "\nRisk: " << ports[i].risk;
