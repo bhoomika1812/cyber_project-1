@@ -245,6 +245,7 @@ void analyzePorts()
 
 // Generate CSV report
 
+
 void generateReport()
 {
     if (total == 0)
@@ -261,12 +262,13 @@ void generateReport()
         return;
     }
 
-    file << "Address,Port,PID,Process,Risk,Risk Reason,Recommendation\n";
+    file << "Address,Port,Service,PID,Process,Risk,Risk Reason,Recommendation\n";
 
     for (int i = 0; i < total; i++)
     {
         file << ports[i].address << ","
              << ports[i].port << ","
+             << getServiceName(ports[i].port) << ","
              << ports[i].pid << ","
              << ports[i].process << ","
              << ports[i].risk << ","
@@ -322,6 +324,71 @@ void viewSummary()
     cout << "==================================\n";
 }
 
+void searchAndFilter()
+{
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first.\n";
+        return;
+    }
+
+    int choice, value;
+    string name;
+    bool found = false;
+
+    cout << "\n========== SEARCH & FILTER ==========\n";
+    cout << "1. Search by Port Number\n";
+    cout << "2. Search by Process Name\n";
+    cout << "3. Search by PID\n";
+    cout << "4. Show REVIEW Entries\n";
+    cout << "5. Show LOW Entries\n";
+    cout << "Enter choice: ";
+    cin >> choice;
+
+    if (choice == 1 || choice == 3)
+    {
+        cout << "Enter value: ";
+        cin >> value;
+    }
+    else if (choice == 2)
+    {
+        cout << "Enter process name: ";
+        cin >> name;
+    }
+
+    for (int i = 0; i < total; i++)
+    {
+        bool match = false;
+
+        if (choice == 1 && ports[i].port == value)
+            match = true;
+        else if (choice == 2 && ports[i].process.find(name) != string::npos)
+            match = true;
+        else if (choice == 3 && ports[i].pid == value)
+            match = true;
+        else if (choice == 4 && ports[i].risk == "REVIEW")
+            match = true;
+        else if (choice == 5 && ports[i].risk == "LOW")
+            match = true;
+
+        if (match)
+        {
+            found = true;
+
+            cout << "\nPort: " << ports[i].port;
+            cout << "\nService: " << getServiceName(ports[i].port);
+            cout << "\nAddress: " << ports[i].address;
+            cout << "\nProcess: " << ports[i].process;
+            cout << "\nPID: " << ports[i].pid;
+            cout << "\nRisk: " << ports[i].risk;
+            cout << "\n---------------------------------\n";
+        }
+    }
+
+    if (!found)
+        cout << "\nNo matching entries found.\n";
+}
+
 // Main menu
 int main()
 {
@@ -339,7 +406,8 @@ int main()
         cout << "3. Analyze Port Risks\n";
         cout << "4. Generate Security Report\n";
         cout << "5. View Scan Summary\n";
-        cout << "6. Exit\n";
+        cout << "6. Search and Filter Ports\n";
+        cout << "7. Exit\n";
 
         cout << "\nEnter your choice: ";
 
@@ -374,6 +442,10 @@ int main()
                 break;
 
             case 6:
+                searchAndFilter();
+                break;
+
+            case 7:
                 cout << "\nThank you for using PortGuard!\n";
                 break;
 
@@ -381,7 +453,7 @@ int main()
                 cout << "\nInvalid choice! Try again.\n";
         }
 
-    } while (choice != 6);
+    } while (choice != 7);
 
     return 0;
 }
