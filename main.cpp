@@ -71,7 +71,7 @@ string getRiskReason(int port, string address)
 string getRecommendation(int port, string address)
 {
     if (isLocalhost(address))
-        return "No network action needed; verify if the service is required";
+        return "Verify whether the service is required";
 
     if (port == 135 || port == 139 || port == 445)
         return "Check Windows Firewall and restrict access to trusted networks";
