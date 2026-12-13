@@ -44,6 +44,44 @@ string analyzeRisk(string address, int port) {
     return "REVIEW";
 }
 
+//risk reason
+string getRiskReason(int port, string address)
+{
+    if (isLocalhost(address))
+        return "Service is bound to localhost only";
+
+    if (port == 135)
+        return "Windows RPC service requires exposure review";
+
+    if (port == 139)
+        return "NetBIOS service may be accessible on the network";
+
+    if (port == 445)
+        return "SMB service may allow network file sharing";
+
+    if (port == 3389)
+        return "Remote Desktop may allow remote connections";
+
+    if (address == "0.0.0.0" || address == "[::]")
+        return "Service is listening on all network interfaces";
+
+    return "Network-facing service requires manual review";
+}
+
+string getRecommendation(int port, string address)
+{
+    if (isLocalhost(address))
+        return "No network action needed; verify if the service is required";
+
+    if (port == 135 || port == 139 || port == 445)
+        return "Check Windows Firewall and restrict access to trusted networks";
+
+    if (port == 3389)
+        return "Disable Remote Desktop if unused and restrict authorized access";
+
+    return "Verify the application and review its firewall permissions";
+}
+
 // Collect process information
 void collectProcesses() {
     processMap.clear();
@@ -182,46 +220,8 @@ void analyzePorts()
     }
 }
 
-
-//risk reason
-string getRiskReason(int port, string address)
-{
-    if (isLocalhost(address))
-        return "Service is bound to localhost only";
-
-    if (port == 135)
-        return "Windows RPC service requires exposure review";
-
-    if (port == 139)
-        return "NetBIOS service may be accessible on the network";
-
-    if (port == 445)
-        return "SMB service may allow network file sharing";
-
-    if (port == 3389)
-        return "Remote Desktop may allow remote connections";
-
-    if (address == "0.0.0.0" || address == "[::]")
-        return "Service is listening on all network interfaces";
-
-    return "Network-facing service requires manual review";
-}
-
-string getRecommendation(int port, string address)
-{
-    if (isLocalhost(address))
-        return "No network action needed; verify if the service is required";
-
-    if (port == 135 || port == 139 || port == 445)
-        return "Check Windows Firewall and restrict access to trusted networks";
-
-    if (port == 3389)
-        return "Disable Remote Desktop if unused and restrict authorized access";
-
-    return "Verify the application and review its firewall permissions";
-}
-
 // Generate CSV report
+
 void generateReport()
 {
     if (total == 0)
@@ -232,7 +232,13 @@ void generateReport()
 
     ofstream file("PortGuard_Report.csv");
 
-    file << "Address,Port,PID,Process,Risk\n";
+    if (!file)
+    {
+        cout << "\nError creating report!\n";
+        return;
+    }
+
+    file << "Address,Port,PID,Process,Risk,Risk Reason,Recommendation\n";
 
     for (int i = 0; i < total; i++)
     {
@@ -240,13 +246,15 @@ void generateReport()
              << ports[i].port << ","
              << ports[i].pid << ","
              << ports[i].process << ","
-             << ports[i].risk << "\n";
+             << ports[i].risk << ","
+             << "\"" << getRiskReason(ports[i].port, ports[i].address) << "\","
+             << "\"" << getRecommendation(ports[i].port, ports[i].address) << "\"\n";
     }
 
     file.close();
 
-    cout << "\nSecurity report generated successfully!\n";
-    cout << "File: PortGuard_Report.csv\n";
+    cout << "\nSecurity report generated successfully!";
+    cout << "\nFile: PortGuard_Report.csv\n";
 }
 
 // Display summary
@@ -290,7 +298,6 @@ void viewSummary()
 
     cout << "==================================\n";
 }
-
 
 // Main menu
 int main()
