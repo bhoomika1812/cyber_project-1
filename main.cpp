@@ -117,8 +117,49 @@ void collectProcesses() {
     file.close();
 }
 
+void backupPreviousSnapshot()
+{
+    ifstream source("PortGuard_Current.csv");
+
+    if (!source)
+        return;
+
+    ofstream previous("PortGuard_Previous.csv");
+    previous << source.rdbuf();
+}
+
+void saveCurrentSnapshot()
+{
+    ofstream file("PortGuard_Current.csv");
+
+    for (int i = 0; i < total; i++)
+    {
+        file << ports[i].address << "|"
+             << ports[i].port << "|"
+             << ports[i].pid << "\n";
+    }
+
+    file.close();
+}
+
+set<string> loadSnapshot(string filename)
+{
+    set<string> entries;
+    ifstream file(filename);
+    string line;
+
+    while (getline(file, line))
+    {
+        if (!line.empty())
+            entries.insert(line);
+    }
+
+    return entries;
+}
+
 // Scan ports
 void scanPorts() {
+    backupPreviousSnapshot();
     total = 0;
 
     system("netstat -ano | findstr LISTENING > ports.txt");
@@ -163,6 +204,7 @@ void scanPorts() {
 
     cout << "\nScan completed successfully!\n";
     cout << "Listening entries found: " << total << endl;
+    saveCurrentSnapshot();
 }
 
 // Display port details
