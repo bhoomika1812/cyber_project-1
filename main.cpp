@@ -431,6 +431,52 @@ void searchAndFilter()
         cout << "\nNo matching entries found.\n";
 }
 
+void compareScans()
+{
+    ifstream check("PortGuard_Previous.csv");
+
+    if (!check)
+    {
+        cout << "\nNo previous scan available.";
+        cout << "\nPlease perform at least two scans.\n";
+        return;
+    }
+
+    set<string> previous = loadSnapshot("PortGuard_Previous.csv");
+    set<string> current = loadSnapshot("PortGuard_Current.csv");
+
+    bool changes = false;
+
+    cout << "\n========== SCAN COMPARISON ==========\n";
+
+    cout << "\nNew listening entries:\n";
+
+    for (string entry : current)
+    {
+        if (previous.find(entry) == previous.end())
+        {
+            cout << "+ " << entry << endl;
+            changes = true;
+        }
+    }
+
+    cout << "\nDisappeared entries:\n";
+
+    for (string entry : previous)
+    {
+        if (current.find(entry) == current.end())
+        {
+            cout << "- " << entry << endl;
+            changes = true;
+        }
+    }
+
+    if (!changes)
+        cout << "\nNo changes detected between scans.\n";
+
+    cout << "=====================================\n";
+}
+
 // Main menu
 int main()
 {
@@ -449,7 +495,8 @@ int main()
         cout << "4. Generate Security Report\n";
         cout << "5. View Scan Summary\n";
         cout << "6. Search and Filter Ports\n";
-        cout << "7. Exit\n";
+        cout << "7. Compare Scans\n";
+        cout << "8. Exit\n";
 
         cout << "\nEnter your choice: ";
 
@@ -488,6 +535,10 @@ int main()
                 break;
 
             case 7:
+                compareScans();
+                break;
+
+            case 8:
                 cout << "\nThank you for using PortGuard!\n";
                 break;
 
@@ -495,7 +546,7 @@ int main()
                 cout << "\nInvalid choice! Try again.\n";
         }
 
-    } while (choice != 7);
+    } while (choice != 8);
 
     return 0;
 }
