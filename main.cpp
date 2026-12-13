@@ -1,0 +1,317 @@
+
+#include <bits/stdc++.h>
+using namespace std;
+
+struct PortInfo
+{
+    string address;
+    string process;
+    int port;
+    int pid;
+    string risk;
+};
+
+map<int, string> processMap;
+PortInfo ports[1000];
+int total = 0;
+
+// Extract port number
+int getPort(string address) {
+    size_t pos = address.rfind(':');
+
+    if (pos == string::npos)
+        return -1;
+
+    try {
+        return stoi(address.substr(pos + 1));
+    }
+    catch (...) {
+        return -1;
+    }
+}
+
+// Check localhost
+bool isLocalhost(string address) {
+    return address.find("127.") == 0 ||
+           address.find("[::1]") == 0;
+}
+
+// Classify risk
+string analyzeRisk(string address, int port) {
+    if (isLocalhost(address))
+        return "LOW";
+
+    return "REVIEW";
+}
+
+// Collect process information
+void collectProcesses() {
+    processMap.clear();
+
+    system("tasklist /FO CSV /NH > processes.txt");
+
+    ifstream file("processes.txt");
+    string line;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string name, pid;
+
+        getline(ss, name, ',');
+        getline(ss, pid, ',');
+
+        if (!name.empty() && !pid.empty()) {
+            name = name.substr(1, name.size() - 2);
+            pid.erase(0, pid.find_first_not_of("\" "));
+
+            size_t end = pid.find('"');
+            pid = pid.substr(0, end);
+
+            try {
+                processMap[stoi(pid)] = name;
+            }
+            catch (...) {
+                continue;
+            }
+        }
+    }
+
+    file.close();
+}
+
+// Scan ports
+void scanPorts() {
+    total = 0;
+
+    system("netstat -ano | findstr LISTENING > ports.txt");
+
+    collectProcesses();
+
+    ifstream file("ports.txt");
+    string line;
+
+    while (getline(file, line) && total < 1000) {
+        string protocol, local, remote, state;
+        int pid;
+
+        stringstream ss(line);
+
+        if (!(ss >> protocol >> local >> remote >> state >> pid))
+            continue;
+
+        if (state != "LISTENING")
+            continue;
+
+        int port = getPort(local);
+
+        if (port == -1)
+            continue;
+
+        ports[total].address = local;
+        ports[total].port = port;
+        ports[total].pid = pid;
+
+        ports[total].process = "Unknown";
+
+        if (processMap.find(pid) != processMap.end())
+            ports[total].process = processMap[pid];
+
+        ports[total].risk = analyzeRisk(local, port);
+
+        total++;
+    }
+
+    file.close();
+
+    cout << "\nScan completed successfully!\n";
+    cout << "Listening entries found: " << total << endl;
+}
+
+// Display port details
+void viewDetails() {
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first.\n";
+        return;
+    }
+
+    cout << "\n";
+    cout << left << setw(24) << "ADDRESS"
+         << setw(9) << "PORT"
+         << setw(10) << "PID"
+         << setw(12) << "RISK"
+         << "PROCESS\n";
+
+    cout << "---------------------------------------------------------------\n";
+
+    for (int i = 0; i < total; i++) {
+        cout << left << setw(24) << ports[i].address
+             << setw(9) << ports[i].port
+             << setw(10) << ports[i].pid
+             << setw(12) << ports[i].risk
+             << ports[i].process << endl;
+    }
+}
+
+// Analyze risks
+void analyzePorts() {
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first.\n";
+        return;
+    }
+
+    int low = 0, review = 0;
+
+    cout << "\nPORT RISK ANALYSIS\n";
+    cout << "----------------------------------------\n";
+
+    for (int i = 0; i < total; i++) {
+        cout << "Port " << ports[i].port
+             << " (" << ports[i].process << ") : "
+             << ports[i].risk << endl;
+
+        if (ports[i].risk == "LOW")
+            low++;
+        else
+            review++;
+    }
+
+    cout << "\nLOW entries: " << low;
+    cout << "\nREVIEW entries: " << review << endl;
+}
+
+// Generate CSV report
+void generateReport()
+{
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first.\n";
+        return;
+    }
+
+    ofstream file("PortGuard_Report.csv");
+
+    file << "Address,Port,PID,Process,Risk\n";
+
+    for (int i = 0; i < total; i++)
+    {
+        file << ports[i].address << ","
+             << ports[i].port << ","
+             << ports[i].pid << ","
+             << ports[i].process << ","
+             << ports[i].risk << "\n";
+    }
+
+    file.close();
+
+    cout << "\nSecurity report generated successfully!\n";
+    cout << "File: PortGuard_Report.csv\n";
+}
+
+// Display summary
+
+void viewSummary()
+{
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first.\n";
+        return;
+    }
+
+    int low = 0, review = 0;
+
+    // Store unique port numbers
+    set<int> uniquePorts;
+
+    for (int i = 0; i < total; i++)
+    {
+        uniquePorts.insert(ports[i].port);
+
+        if (ports[i].risk == "LOW")
+            low++;
+        else
+            review++;
+    }
+
+    cout << "\n========== SCAN SUMMARY ==========\n";
+
+    cout << "Total listening entries: "
+         << total << endl;
+
+    cout << "Unique port numbers: "
+         << uniquePorts.size() << endl;
+
+    cout << "Low exposure entries: "
+         << low << endl;
+
+    cout << "Entries requiring review: "
+         << review << endl;
+
+    cout << "==================================\n";
+}
+
+
+// Main menu
+int main()
+{
+    int choice;
+
+    do
+    {
+        cout << "\n====================================\n";
+        cout << "          PORTGUARD v1.0\n";
+        cout << "     PORT INVENTORY SYSTEM\n";
+        cout << "====================================\n";
+
+        cout << "1. Scan Listening Ports\n";
+        cout << "2. View Port and Process Details\n";
+        cout << "3. Analyze Port Risks\n";
+        cout << "4. Generate Security Report\n";
+        cout << "5. View Scan Summary\n";
+        cout << "6. Exit\n";
+
+        cout << "\nEnter your choice: ";
+
+        if (!(cin >> choice))
+        {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "\nInvalid input! Enter a number.\n";
+            continue;
+        }
+
+        switch (choice)
+        {
+            case 1:
+                scanPorts();
+                break;
+
+            case 2:
+                viewDetails();
+                break;
+
+            case 3:
+                analyzePorts();
+                break;
+
+            case 4:
+                generateReport();
+                break;
+
+            case 5:
+                viewSummary();
+                break;
+
+            case 6:
+                cout << "\nThank you for using PortGuard!\n";
+                break;
+
+            default:
+                cout << "\nInvalid choice! Try again.\n";
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}

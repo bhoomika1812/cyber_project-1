@@ -1,0 +1,4 @@
+*.exe
+ports.txt
+processes.txt
+PortGuard_Report.csv
