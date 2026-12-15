@@ -157,6 +157,55 @@ set<string> loadSnapshot(string filename)
     return entries;
 }
 
+string getCurrentTimestamp()
+{
+    time_t now = time(0);
+    tm *localTime = localtime(&now);
+
+    stringstream ss;
+    ss << put_time(localTime, "%Y-%m-%d %H:%M:%S");
+
+    return ss.str();
+}
+
+// PortGuard_History.csv to store all scans.
+void saveScanHistory()
+{
+    if (total == 0)
+        return;
+
+    ifstream check("PortGuard_History.csv");
+    bool fileExists = check.good();
+    check.close();
+
+    ofstream file("PortGuard_History.csv", ios::app);
+
+    if (!file)
+    {
+        cout << "\nUnable to save scan history.\n";
+        return;
+    }
+
+    if (!fileExists)
+        file << "Scan Time,Address,Port,PID,Process,Risk\n";
+
+    string timestamp = getCurrentTimestamp();
+
+    for (int i = 0; i < total; i++)
+    {
+        file << timestamp << ","
+             << ports[i].address << ","
+             << ports[i].port << ","
+             << ports[i].pid << ","
+             << ports[i].process << ","
+             << ports[i].risk << "\n";
+    }
+
+    file.close();
+
+    cout << "\nScan history saved successfully!\n";
+}
+
 // Scan ports
 void scanPorts() {
     backupPreviousSnapshot();
@@ -205,6 +254,7 @@ void scanPorts() {
     cout << "\nScan completed successfully!\n";
     cout << "Listening entries found: " << total << endl;
     saveCurrentSnapshot();
+    saveScanHistory();
 }
 
 // Display port details
@@ -477,6 +527,54 @@ void compareScans()
     cout << "=====================================\n";
 }
 
+void viewScanHistory()
+{
+    ifstream file("PortGuard_History.csv");
+
+    if (!file)
+    {
+        cout << "\nNo scan history available.\n";
+        return;
+    }
+
+    string line;
+    map<string, int> scanCount;
+
+    getline(file, line); // Skip header
+
+    while (getline(file, line))
+    {
+        stringstream ss(line);
+        string timestamp;
+
+        getline(ss, timestamp, ',');
+
+        if (!timestamp.empty())
+            scanCount[timestamp]++;
+    }
+
+    file.close();
+
+    if (scanCount.empty())
+    {
+        cout << "\nNo previous scans found.\n";
+        return;
+    }
+
+    cout << "\n========== SCAN HISTORY ==========\n";
+
+    int number = 1;
+
+    for (auto scan : scanCount)
+    {
+        cout << "\nScan " << number++;
+        cout << "\nDate and Time: " << scan.first;
+        cout << "\nListening Entries: " << scan.second << endl;
+    }
+
+    cout << "\n==================================\n";
+}
+
 // Main menu
 int main()
 {
@@ -496,7 +594,8 @@ int main()
         cout << "5. View Scan Summary\n";
         cout << "6. Search and Filter Ports\n";
         cout << "7. Compare Scans\n";
-        cout << "8. Exit\n";
+        cout << "8. View Scan History\n";
+        cout << "9. Exit\n";
 
         cout << "\nEnter your choice: ";
 
@@ -539,6 +638,10 @@ int main()
                 break;
 
             case 8:
+                viewScanHistory();
+                break;
+
+            case 9:
                 cout << "\nThank you for using PortGuard!\n";
                 break;
 
@@ -546,7 +649,7 @@ int main()
                 cout << "\nInvalid choice! Try again.\n";
         }
 
-    } while (choice != 8);
+    } while (choice != 9);
 
     return 0;
 }
