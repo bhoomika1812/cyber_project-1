@@ -211,11 +211,21 @@ void scanPorts() {
     backupPreviousSnapshot();
     total = 0;
 
-    system("netstat -ano | findstr LISTENING > ports.txt");
+    int result = system("netstat -ano | findstr LISTENING > ports.txt");
 
+if (result != 0)
+{
+    cout << "\nError: Port scanning command failed!\n";
+    return;
+}
     collectProcesses();
 
     ifstream file("ports.txt");
+    if (!file.is_open())
+{
+    cout << "\nError: Unable to open ports.txt!\n";
+    return;
+}
     string line;
 
     while (getline(file, line) && total < 1000) {
@@ -710,6 +720,26 @@ void viewScanHistory()
     cout << "\n==================================\n";
 }
 
+int getValidChoice()
+{
+    int choice;
+
+    while (true)
+    {
+        cout << "\nEnter your choice: ";
+
+        if (cin >> choice)
+        {
+            return choice;
+        }
+
+        cout << "Invalid input! Please enter a number.\n";
+
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
 // Main menu
 int main()
 {
@@ -735,7 +765,7 @@ int main()
 
         cout << "\nEnter your choice: ";
 
-        if (!(cin >> choice))
+        if (!(choice = getValidChoice()))
         {
             cin.clear();
             cin.ignore(10000, '\n');

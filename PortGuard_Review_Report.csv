@@ -1,0 +1,24 @@
+Address,Port,Service,PID,Process,Risk,Risk Reason,Recommendation
+0.0.0.0:135,135,Microsoft RPC,1480,svchost.exe,REVIEW,Windows RPC service requires exposure review,Check Windows Firewall and restrict access to trusted networks
+0.0.0.0:445,445,SMB,4,System,REVIEW,SMB service may allow network file sharing,Check Windows Firewall and restrict access to trusted networks
+0.0.0.0:3005,3005,Unknown / Other,1336,node.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:5040,5040,Unknown / Other,8028,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:7680,7680,Unknown / Other,7284,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49664,49664,Unknown / Other,1156,lsass.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49665,49665,Unknown / Other,740,wininit.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49666,49666,Unknown / Other,3024,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49667,49667,Unknown / Other,1196,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49668,49668,Unknown / Other,3712,spoolsv.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+0.0.0.0:49670,49670,Unknown / Other,1128,services.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+192.168.1.8:139,139,NetBIOS Session,4,System,REVIEW,NetBIOS service may be accessible on the network,Check Windows Firewall and restrict access to trusted networks
+192.168.56.1:139,139,NetBIOS Session,4,System,REVIEW,NetBIOS service may be accessible on the network,Check Windows Firewall and restrict access to trusted networks
+[::]:135,135,Microsoft RPC,1480,svchost.exe,REVIEW,Windows RPC service requires exposure review,Check Windows Firewall and restrict access to trusted networks
+[::]:445,445,SMB,4,System,REVIEW,SMB service may allow network file sharing,Check Windows Firewall and restrict access to trusted networks
+[::]:3005,3005,Unknown / Other,1336,node.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:7680,7680,Unknown / Other,7284,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49664,49664,Unknown / Other,1156,lsass.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49665,49665,Unknown / Other,740,wininit.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49666,49666,Unknown / Other,3024,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49667,49667,Unknown / Other,1196,svchost.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49668,49668,Unknown / Other,3712,spoolsv.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
+[::]:49670,49670,Unknown / Other,1128,services.exe,REVIEW,Network-facing service requires manual review,Verify the application and review its firewall permissions
