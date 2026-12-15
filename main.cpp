@@ -337,7 +337,6 @@ void analyzePorts()
 
 // Generate CSV report
 
-
 void generateReport()
 {
     if (total == 0)
@@ -385,35 +384,72 @@ void viewSummary()
     }
 
     int low = 0, review = 0;
+    int known = 0, unknown = 0;
 
-    // Store unique port numbers
     set<int> uniquePorts;
+    map<int, int> portFrequency;
 
     for (int i = 0; i < total; i++)
     {
         uniquePorts.insert(ports[i].port);
+        portFrequency[ports[i].port]++;
 
         if (ports[i].risk == "LOW")
             low++;
         else
             review++;
+
+        if (getServiceName(ports[i].port) == "Unknown / Other")
+            unknown++;
+        else
+            known++;
     }
 
-    cout << "\n========== SCAN SUMMARY ==========\n";
+    int mostCommonPort = -1;
+    int highestFrequency = 0;
 
-    cout << "Total listening entries: "
-         << total << endl;
+    for (auto p : portFrequency)
+    {
+        if (p.second > highestFrequency)
+        {
+            highestFrequency = p.second;
+            mostCommonPort = p.first;
+        }
+    }
 
-    cout << "Unique port numbers: "
-         << uniquePorts.size() << endl;
+    cout << "\n========== PORTGUARD SECURITY DASHBOARD ==========\n";
 
-    cout << "Low exposure entries: "
-         << low << endl;
+    cout << "\nTotal Listening Entries : " << total;
+    cout << "\nUnique Port Numbers     : " << uniquePorts.size();
 
-    cout << "Entries requiring review: "
-         << review << endl;
+    cout << "\n\n---------- RISK STATISTICS ----------\n";
 
-    cout << "==================================\n";
+    cout << "LOW Entries             : " << low;
+    cout << "\nREVIEW Entries          : " << review;
+
+    cout << fixed << setprecision(2);
+
+    cout << "\nLOW Percentage          : "
+         << (low * 100.0 / total) << "%";
+
+    cout << "\nREVIEW Percentage       : "
+         << (review * 100.0 / total) << "%";
+
+    cout << "\n\n---------- SERVICE STATISTICS ----------\n";
+
+    cout << "Known Service Associations : " << known;
+    cout << "\nUnknown Service Associations : " << unknown;
+
+    cout << "\n\n---------- PORT STATISTICS ----------\n";
+
+    if (mostCommonPort != -1)
+    {
+        cout << "Most Frequent Port : " << mostCommonPort;
+        cout << "\nService            : " << getServiceName(mostCommonPort);
+        cout << "\nOccurrences        : " << highestFrequency;
+    }
+
+    cout << "\n\n==================================================\n";
 }
 
 void searchAndFilter()
@@ -483,48 +519,88 @@ void searchAndFilter()
 
 void compareScans()
 {
-    ifstream check("PortGuard_Previous.csv");
+    ifstream file("PortGuard_History.csv");
 
-    if (!check)
+    if (!file)
     {
-        cout << "\nNo previous scan available.";
-        cout << "\nPlease perform at least two scans.\n";
+        cout << "\nNo scan history available.\n";
         return;
     }
 
-    set<string> previous = loadSnapshot("PortGuard_Previous.csv");
-    set<string> current = loadSnapshot("PortGuard_Current.csv");
+    map<string, set<string>> scanData;
+    string line;
 
-    bool changes = false;
+    getline(file, line); // Skip header
+
+    while (getline(file, line))
+    {
+        stringstream ss(line);
+
+        string timestamp, address, port, pid;
+
+        getline(ss, timestamp, ',');
+        getline(ss, address, ',');
+        getline(ss, port, ',');
+        getline(ss, pid, ',');
+
+        if (!timestamp.empty())
+        {
+            string entry = address + "|" + port + "|" + pid;
+            scanData[timestamp].insert(entry);
+        }
+    }
+
+    file.close();
+
+    if (scanData.size() < 2)
+    {
+        cout << "\nAt least two scans with different timestamps are required.\n";
+        return;
+    }
+
+    auto latest = scanData.rbegin();
+    auto previous = next(latest);
+
+    set<string> newEntries;
+    set<string> disappearedEntries;
+
+    for (string entry : latest->second)
+    {
+        if (previous->second.find(entry) == previous->second.end())
+            newEntries.insert(entry);
+    }
+
+    for (string entry : previous->second)
+    {
+        if (latest->second.find(entry) == latest->second.end())
+            disappearedEntries.insert(entry);
+    }
 
     cout << "\n========== SCAN COMPARISON ==========\n";
 
-    cout << "\nNew listening entries:\n";
+    cout << "\nPrevious Scan: " << previous->first;
+    cout << "\nLatest Scan: " << latest->first;
 
-    for (string entry : current)
-    {
-        if (previous.find(entry) == previous.end())
-        {
-            cout << "+ " << entry << endl;
-            changes = true;
-        }
-    }
+    cout << "\n\nNew Listening Entries:\n";
 
-    cout << "\nDisappeared entries:\n";
+    if (newEntries.empty())
+        cout << "No new entries detected.\n";
 
-    for (string entry : previous)
-    {
-        if (current.find(entry) == current.end())
-        {
-            cout << "- " << entry << endl;
-            changes = true;
-        }
-    }
+    for (string entry : newEntries)
+        cout << "+ " << entry << endl;
 
-    if (!changes)
-        cout << "\nNo changes detected between scans.\n";
+    cout << "\nDisappeared Entries:\n";
 
-    cout << "=====================================\n";
+    if (disappearedEntries.empty())
+        cout << "No disappeared entries detected.\n";
+
+    for (string entry : disappearedEntries)
+        cout << "- " << entry << endl;
+
+    int unchanged = latest->second.size() - newEntries.size();
+
+    cout << "\nUnchanged Entries: " << unchanged;
+    cout << "\n=====================================\n";
 }
 
 void viewScanHistory()
@@ -648,8 +724,8 @@ int main()
             default:
                 cout << "\nInvalid choice! Try again.\n";
         }
-
-    } while (choice != 9);
+    } 
+    while (choice != 9);
 
     return 0;
 }
