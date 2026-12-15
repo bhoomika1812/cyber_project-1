@@ -287,20 +287,34 @@ string getServiceName(int port)
 {
     switch (port)
     {
+        case 20: return "FTP Data";
         case 21: return "FTP";
         case 22: return "SSH";
         case 23: return "Telnet";
         case 25: return "SMTP";
         case 53: return "DNS";
+        case 67: return "DHCP";
+        case 68: return "DHCP";
         case 80: return "HTTP";
         case 110: return "POP3";
+        case 123: return "NTP";
+        case 135: return "Microsoft RPC";
+        case 137: return "NetBIOS Name Service";
+        case 138: return "NetBIOS Datagram";
+        case 139: return "NetBIOS Session";
         case 143: return "IMAP";
+        case 161: return "SNMP";
+        case 389: return "LDAP";
         case 443: return "HTTPS";
         case 445: return "SMB";
+        case 1433: return "Microsoft SQL Server";
         case 3306: return "MySQL";
         case 3389: return "Remote Desktop";
         case 5432: return "PostgreSQL";
+        case 5900: return "VNC";
         case 8080: return "HTTP Alternate";
+        case 8443: return "HTTPS Alternate";
+
         default: return "Unknown / Other";
     }
 }
@@ -371,6 +385,51 @@ void generateReport()
 
     cout << "\nSecurity report generated successfully!";
     cout << "\nFile: PortGuard_Report.csv\n";
+}
+
+void generateReviewReport()
+{
+    if (total == 0)
+    {
+        cout << "\nPlease scan ports first!\n";
+        return;
+    }
+
+    ofstream file("PortGuard_Review_Report.csv");
+
+    if (!file.is_open())
+    {
+        cout << "\nError creating review report!\n";
+        return;
+    }
+
+    file << "Address,Port,Service,PID,Process,Risk,Risk Reason,Recommendation\n";
+
+    int count = 0;
+
+    for (int i = 0; i < total; i++)
+    {
+        if (ports[i].risk == "REVIEW")
+        {
+            file << ports[i].address << ","
+                 << ports[i].port << ","
+                 << getServiceName(ports[i].port) << ","
+                 << ports[i].pid << ","
+                 << ports[i].process << ","
+                 << ports[i].risk << ","
+                 << getRiskReason(ports[i].port, ports[i].address) << ","
+                 << getRecommendation(ports[i].port, ports[i].address)
+                 << "\n";
+
+            count++;
+        }
+    }
+
+    file.close();
+
+    cout << "\nReview report generated successfully!\n";
+    cout << "Entries exported: " << count << "\n";
+    cout << "File: PortGuard_Review_Report.csv\n";
 }
 
 // Display summary
@@ -671,7 +730,8 @@ int main()
         cout << "6. Search and Filter Ports\n";
         cout << "7. Compare Scans\n";
         cout << "8. View Scan History\n";
-        cout << "9. Exit\n";
+        cout << "9. Generate Review Report\n";
+        cout << "10. Exit\n";
 
         cout << "\nEnter your choice: ";
 
@@ -716,8 +776,12 @@ int main()
             case 8:
                 viewScanHistory();
                 break;
-
+            
             case 9:
+                generateReviewReport();
+                break;
+
+            case 10:
                 cout << "\nThank you for using PortGuard!\n";
                 break;
 
@@ -725,7 +789,7 @@ int main()
                 cout << "\nInvalid choice! Try again.\n";
         }
     } 
-    while (choice != 9);
+    while (choice != 10);
 
     return 0;
 }
